@@ -1,91 +1,67 @@
-// Vercel Serverless Function.
-// Optional: set PROXYCHECK_API_KEY in Vercel Environment Variables for a higher API quota.
+// api/lookup.js
 
-function getClientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (forwarded) return String(forwarded).split(",")[0].trim();
-  return req.socket?.remoteAddress || "";
-}
+function getClientIp(req) { const forwarded =
+req.headers[“x-forwarded-for”]; if (forwarded) return
+String(forwarded).split(“,”)[0].trim();
 
-function normalizeIp(ip) {
-  return String(ip || "").replace(/^::ffff:/, "").trim();
-}
+return req.socket?.remoteAddress || ““; }
 
-function isValidIp(ip) {
-  const v4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
-  const v6 = /^[0-9a-fA-F:]+$/;
-  return v4.test(ip) || (ip.includes(":") && v6.test(ip));
-}
+function normalizeIp(ip) { return String(ip ||
+““).replace(/^::ffff:/,”“).trim(); }
 
-export default async function handler(req, res) {
-  if (req.method !== "GET") {
-    return res.status(405).json({ error: "Method tidak didukung." });
-  }
+function isValidIp(ip) { const v4 =
+/^(25[0-5]|2[0-4]1?(.(25[0-5]|2[0-4]1?){3}/; constv6 = /^([0 − 9a − fA − F:])+/;
+return v4.test(ip) || (ip.includes(“:”) && v6.test(ip)); }
 
-  const ip = normalizeIp(req.query.ip || getClientIp(req));
+export default async function handler(req, res) { if (req.method !==
+“GET”) { return res.status(405).json({ error: “Method tidak didukung”
+}); }
 
-  if (!ip || !isValidIp(ip)) {
-    return res.status(400).json({ error: "Alamat IP tidak valid." });
-  }
+const ip = normalizeIp(req.query.ip || getClientIp(req));
 
-  try {
-    const key = process.env.PROXYCHECK_API_KEY || "";
+if (!isValidIp(ip)) { return res.status(400).json({ error: “IP tidak
+valid”, ip }); }
+
+try { const apiKey = process.env.PROXYCHECK_API_KEY || ““;
+
     const params = new URLSearchParams({
       vpn: "3",
-      asn: "1",
       risk: "1",
-      port: "1",
-      seen: "1",
-      days: "7"
+      asn: "1"
     });
-    if (key) params.set("key", key);
+
+    if (apiKey) params.append("key", apiKey);
 
     const response = await fetch(
-      `https://proxycheck.io/v3/${encodeURIComponent(ip)}?${params.toString()}`,
-      { headers: { Accept: "application/json" } }
+      `https://proxycheck.io/v3/${ip}?${params}`
     );
 
-    if (!response.ok) {
-      return res.status(502).json({ error: "Provider IP lookup sedang tidak tersedia." });
-    }
+    const json = await response.json();
 
-    const raw = await response.json();
-    const d = raw[ip] || raw.data?.[ip] || raw;
+    const data = json[ip] || json;
 
-    const proxyText = String(d.proxy ?? d.vpn ?? "").toLowerCase();
-    const typeText = String(d.type ?? "").toLowerCase();
+    const location = data.location || data.geo || {};
+    const detections = data.detections || {};
+
+    const vpn = String(detections.vpn || data.vpn || data.proxy || "").toLowerCase();
+    const proxy = String(detections.proxy || data.proxy || "").toLowerCase();
 
     const isVpnProxy =
-      proxyText === "yes" ||
-      proxyText === "true" ||
-      d.proxy === true ||
-      d.vpn === true ||
-      typeText.includes("vpn") ||
-      typeText.includes("proxy") ||
-      typeText.includes("tor");
-
-    const confidenceRaw =
-      d.confidence ??
-      d.proxy_confidence ??
-      d.detections?.confidence ??
-      null;
-
-    const vpnConfidence =
-      confidenceRaw === null || confidenceRaw === undefined
-        ? null
-        : Number(String(confidenceRaw).replace("%", ""));
+      vpn === "yes" ||
+      vpn === "true" ||
+      proxy === "yes" ||
+      proxy === "true";
 
     return res.status(200).json({
       ip,
-      city: d.city || d.location?.city || null,
-      region: d.region || d.state || d.location?.region || null,
-      country: d.country || d.location?.country || null,
-      isp: d.provider || d.isp || d.organisation || d.organization || null,
-      asn: d.asn || d.ASN || null,
+      city: location.city || data.city || "Tidak diketahui",
+      region: location.region || data.region || data.state || "Tidak diketahui",
+      country: location.country || data.country || "Tidak diketahui",
+      isp: data.provider || data.isp || data.organisation || data.organization || "Tidak diketahui",
+      asn: data.asn || data.ASN || "Tidak diketahui",
       isVpnProxy,
-      vpnConfidence: Number.isFinite(vpnConfidence) ? vpnConfidence : null
+      vpnConfidence: data.confidence || detections.confidence || null
     });
-  } catch {
-    return res.status(500).json({ error: "Terjadi kesalahan saat melakukan lookup." });
-  }
-}
+
+} catch (err) { return res.status(500).json({ error: “Lookup gagal”,
+detail: err.message }); } }
