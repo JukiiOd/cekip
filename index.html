@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="IP Lookup - cek perkiraan kota, provinsi, ISP, ASN, dan indikasi VPN/Proxy." />
+  <title>IP Lookup</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="badge">IP INTELLIGENCE</div>
+      <h1>IP Lookup</h1>
+      <p class="subtitle">Cek perkiraan lokasi jaringan dan indikasi VPN/Proxy dari sebuah alamat IP.</p>
+
+      <form id="lookupForm">
+        <label for="ipInput">Alamat IP</label>
+        <div class="input-row">
+          <input id="ipInput" type="text" autocomplete="off" placeholder="Contoh: 8.8.8.8" />
+          <button type="submit" id="lookupBtn">Lacak IP</button>
+        </div>
+      </form>
+
+      <button class="secondary" id="myIpBtn" type="button">Cek IP Saya</button>
+      <p id="message" class="message"></p>
+
+      <section id="result" class="result hidden" aria-live="polite">
+        <div class="result-head">
+          <div>
+            <span class="muted">IP Address</span>
+            <strong id="rIp">-</strong>
+          </div>
+          <span id="rStatus" class="status">-</span>
+        </div>
+
+        <div class="grid">
+          <div class="item"><span>Kota</span><strong id="rCity">-</strong></div>
+          <div class="item"><span>Provinsi</span><strong id="rRegion">-</strong></div>
+          <div class="item"><span>Negara</span><strong id="rCountry">-</strong></div>
+          <div class="item"><span>ISP</span><strong id="rIsp">-</strong></div>
+          <div class="item"><span>ASN</span><strong id="rAsn">-</strong></div>
+          <div class="item"><span>Confidence VPN</span><strong id="rConfidence">-</strong></div>
+        </div>
+
+        <p class="notice">Lokasi IP adalah perkiraan lokasi jaringan, bukan lokasi GPS perangkat.</p>
+      </section>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
